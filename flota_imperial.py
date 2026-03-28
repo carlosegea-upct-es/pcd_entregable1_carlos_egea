@@ -1,6 +1,14 @@
 from enum import Enum
 from abc import ABC, abstractmethod
 
+# EXCEPCIONES 
+
+class StockInsuficienteError(Exception):
+    pass
+
+class RepuestoNoEncontradoError(Exception):
+    pass
+
 # ENUMERACIONES 
 
 class Ubicacion(Enum):
@@ -32,8 +40,7 @@ class Nave(ABC):
 #SUBCLASES CONCRETAS
 
 class EstacionEspacial(Nave):
-    def __init__(self, nombre: str, catalogo_repuestos: list,
-                 tripulacion: int, pasaje: int, ubicacion: Ubicacion):
+    def __init__(self, nombre: str, catalogo_repuestos: list,tripulacion: int, pasaje: int, ubicacion: Ubicacion):
         super().__init__(nombre, catalogo_repuestos)
         self._tripulacion = tripulacion
         self._pasaje = pasaje
@@ -47,8 +54,7 @@ class EstacionEspacial(Nave):
 
 
 class NaveEstelar(Nave):
-    def __init__(self, nombre: str, catalogo_repuestos: list,
-                 tripulacion: int, pasaje: int, clase: ClaseNave):
+    def __init__(self, nombre: str, catalogo_repuestos: list,tripulacion: int, pasaje: int, clase: ClaseNave):
         super().__init__(nombre, catalogo_repuestos)
         self._tripulacion = tripulacion
         self._pasaje = pasaje
@@ -62,8 +68,7 @@ class NaveEstelar(Nave):
 
 
 class CazaEstelar(Nave, UnidadCombate):
-    def __init__(self, nombre: str, catalogo_repuestos: list,
-                 dotacion: int, id_combate: str, clave_cifrada: int):
+    def __init__(self, nombre: str, catalogo_repuestos: list,dotacion: int, id_combate: str, clave_cifrada: int):
         Nave.__init__(self, nombre, catalogo_repuestos)
         UnidadCombate.__init__(self, id_combate, clave_cifrada)
         self._dotacion = dotacion
@@ -90,6 +95,11 @@ class Repuesto:
         self.__cantidad += cantidad
 
     def consumir_stock(self, cantidad: int):
+        if cantidad > self.__cantidad:
+            raise StockInsuficienteError(
+                f"Stock insuficiente para '{self.nombre}': "
+                f"disponible={self.__cantidad}, solicitado={cantidad}."
+            )
         self.__cantidad -= cantidad
 
     def __str__(self) -> str:
@@ -110,9 +120,55 @@ class Almacen:
         for repuesto in self._catalogo:
             if repuesto.nombre == nombre:
                 return repuesto
-        return None
+        raise RepuestoNoEncontradoError(f"El repuesto '{nombre}' no está en el almacén '{self.nombre}'.")
 
     def listar_catalogo(self):
         print(f"\n=== Catálogo de '{self.nombre}' ({self.localizacion}) ===")
         for r in self._catalogo:
             print(f"  {r}")
+    
+    # PRUEBA DEL CODIGO
+
+if __name__ == "__main__":
+
+    # Crear naves
+    estacion = EstacionEspacial(
+        "Estrella de la Muerte II",
+        ["Turbolaser", "Generador de escudo"],
+        485000, 38000,
+        Ubicacion.ENDOR
+    )
+    print(estacion.descripcion())
+
+    nave = NaveEstelar(
+        "Devastador",
+        ["Motor ion", "Escudo deflector"],
+        37085, 9700,
+        ClaseNave.EJECUTOR
+    )
+    print(nave.descripcion())
+
+    caza = CazaEstelar(
+        "TIE Advanced x1",
+        ["Panel solar", "Cañón laser"],
+        1, "TIE-ADV-001", 88421
+    )
+    print(caza.descripcion())
+
+    # Crear almacén y repuestos
+    almacen = Almacen("Almacén Orbital Delta", "Endor")
+    almacen.agregar_repuesto(Repuesto("Motor ion", "Sienar Fleet", 50, 1200.0))
+    almacen.agregar_repuesto(Repuesto("Panel solar", "Kuat Drive", 200, 450.0))
+    almacen.listar_catalogo()
+
+    # Prueba excepción StockInsuficienteError
+    try:
+        almacen.buscar_repuesto("Motor ion").consumir_stock(999)
+    except StockInsuficienteError as e:
+        print(f"\nCAPTURADO: {e}")
+
+    # Prueba excepción RepuestoNoEncontradoError
+    try:
+        almacen.buscar_repuesto("Sable de luz")
+    except RepuestoNoEncontradoError as e:
+        print(f"CAPTURADO: {e}")
