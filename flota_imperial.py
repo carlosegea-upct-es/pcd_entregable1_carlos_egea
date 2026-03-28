@@ -74,3 +74,45 @@ class CazaEstelar(Nave, UnidadCombate):
                 f"ID Combate: {self._id_combate} | "
                 f"Clave Cifrada: {self._clave_cifrada}")
 
+# REPUESTO Y ALMACEN 
+
+class Repuesto:
+    def __init__(self, nombre: str, proveedor: str, cantidad: int, precio: float):
+        self.nombre = nombre
+        self.proveedor = proveedor
+        self.__cantidad = cantidad    # atributo PRIVADO
+        self.precio = precio
+
+    def get_cantidad(self) -> int:
+        return self.__cantidad
+
+    def añadir_stock(self, cantidad: int):
+        self.__cantidad += cantidad
+
+    def consumir_stock(self, cantidad: int):
+        self.__cantidad -= cantidad
+
+    def __str__(self) -> str:
+        return (f"Repuesto('{self.nombre}', proveedor='{self.proveedor}', "
+                f"stock={self.__cantidad}, precio={self.precio}€)")
+
+
+class Almacen:
+    def __init__(self, nombre: str, localizacion: str):
+        self.nombre = nombre
+        self.localizacion = localizacion
+        self._catalogo = []
+
+    def agregar_repuesto(self, repuesto: Repuesto):
+        self._catalogo.append(repuesto)
+
+    def buscar_repuesto(self, nombre: str) -> Repuesto:
+        for repuesto in self._catalogo:
+            if repuesto.nombre == nombre:
+                return repuesto
+        return None
+
+    def listar_catalogo(self):
+        print(f"\n=== Catálogo de '{self.nombre}' ({self.localizacion}) ===")
+        for r in self._catalogo:
+            print(f"  {r}")
